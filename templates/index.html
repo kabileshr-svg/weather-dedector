@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather Data Analysis & Prediction</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%);
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --card-border: rgba(255, 255, 255, 0.1);
+            --accent-primary: #6366f1;
+            --accent-hover: #4f46e5;
+            --accent-glow: rgba(99, 102, 241, 0.35);
+            --accent-cyan: #06b6d4;
+            --text-main: #f8fafc;
+            --text-sub: #94a3b8;
+            --danger: #ef4444;
+            --success: #10b981;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 2rem;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1100px;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        header {
+            text-align: center;
+            padding: 1.5rem 0;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(90deg, #818cf8, #38bdf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        header p {
+            color: var(--text-sub);
+            font-size: 1.1rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--card-border);
+            border-radius: 1.25rem;
+            padding: 2rem;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
+        }
+
+        .upload-zone {
+            border: 2px dashed rgba(99, 102, 241, 0.4);
+            border-radius: 1rem;
+            padding: 3rem 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: rgba(15, 23, 42, 0.4);
+        }
+
+        .upload-zone:hover, .upload-zone.dragover {
+            border-color: var(--accent-cyan);
+            background: rgba(6, 182, 212, 0.08);
+            box-shadow: 0 0 20px rgba(6, 182, 212, 0.2);
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            display: inline-block;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-cyan));
+            color: white;
+            border: none;
+            padding: 0.75rem 1.75rem;
+            border-radius: 0.75rem;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 14px 0 var(--accent-glow);
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px 0 var(--accent-glow);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .stat-card {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 1rem;
+            padding: 1.25rem;
+            text-align: center;
+        }
+
+        .stat-card .label {
+            font-size: 0.875rem;
+            color: var(--text-sub);
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-card .value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            margin-top: 1.5rem;
+            border-radius: 0.75rem;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th, td {
+            padding: 0.85rem 1.2rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        th {
+            background: rgba(15, 23, 42, 0.8);
+            color: var(--accent-cyan);
+            font-weight: 600;
+        }
+
+        tr:hover {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 380px;
+            margin-top: 1.5rem;
+        }
+
+        .alert {
+            padding: 1rem 1.25rem;
+            border-radius: 0.75rem;
+            font-size: 0.95rem;
+            margin-bottom: 1rem;
+            display: none;
+        }
+
+        .alert-error {
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #fca5a5;
+        }
+
+        .alert-success {
+            background: rgba(16, 185, 129, 0.15);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            color: #6ee7b7;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .spinner {
+            width: 18px;
+            height: 18px;
+            border: 2px solid white;
+            border-bottom-color: transparent;
+            border-radius: 50%;
+            display: inline-block;
+            animation: rotation 1s linear infinite;
+        }
+
+        @keyframes rotation {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Weather Analytics & AI Predictor</h1>
+            <p>Upload your CSV data to analyze temperature trends and forecast the next 30 days.</p>
+        </header>
+
+        <!-- Notification Banner -->
+        <div id="alertBox" class="alert"></div>
+
+        <!-- CSV Upload Card -->
+        <section class="card">
+            <h2 style="margin-bottom: 1rem; font-size: 1.4rem;">1. Upload Dataset</h2>
+            <p style="color: var(--text-sub); font-size: 0.9rem; margin-bottom: 1.5rem;">
+                CSV must include columns: <code>Date</code>, <code>Temperature</code>, <code>Humidity</code>, <code>WindSpeed</code>, <code>Rainfall</code>.
+            </p>
+            <div id="uploadZone" class="upload-zone">
+                <span class="upload-icon">☁️</span>
+                <p style="font-weight: 500; font-size: 1.1rem; margin-bottom: 0.5rem;">Drag & drop your CSV file here</p>
+                <p style="color: var(--text-sub); font-size: 0.9rem; margin-bottom: 1rem;">or browse from your device (Max 10 MB)</p>
+                <input type="file" id="fileInput" accept=".csv" class="hidden">
+                <div style="display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap;">
+                    <button type="button" class="btn" onclick="document.getElementById('fileInput').click()">Select CSV File</button>
+                    <a href="/sample-csv" class="btn" style="background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); text-decoration: none;">📥 Download Sample CSV</a>
+                </div>
+            </div>
+        </section>
+
+        <!-- Stats & Preview Card -->
+        <section id="analysisSection" class="card hidden">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                <h2>2. Dataset Overview</h2>
+                <button id="predictBtn" class="btn" onclick="generatePrediction()">
+                    <span>Run 30-Day Forecast</span>
+                </button>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="label">Total Records</div>
+                    <div class="value" id="statCount">-</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">Average Temp</div>
+                    <div class="value" id="statAvg">-</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">Min Temp</div>
+                    <div class="value" id="statMin">-</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">Max Temp</div>
+                    <div class="value" id="statMax">-</div>
+                </div>
+            </div>
+
+            <h3 style="margin-top: 2rem; font-size: 1.1rem; color: var(--accent-cyan);">Data Preview (Top 10 Rows)</h3>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Temperature (°C)</th>
+                            <th>Humidity (%)</th>
+                            <th>Wind Speed (km/h)</th>
+                            <th>Rainfall (mm)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="previewBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Prediction & Chart Card -->
+        <section id="predictionSection" class="card hidden">
+            <h2>3. 30-Day Temperature Prediction</h2>
+            <p id="modelMetrics" style="color: var(--text-sub); font-size: 0.9rem; margin-top: 0.5rem;"></p>
+            <div class="chart-container">
+                <canvas id="weatherChart"></canvas>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        let chartInstance = null;
+
+        const uploadZone = document.getElementById('uploadZone');
+        const fileInput = document.getElementById('fileInput');
+        const alertBox = document.getElementById('alertBox');
+
+        // Drag and drop setup
+        ['dragenter', 'dragover'].forEach(name => {
+            uploadZone.addEventListener(name, (e) => {
+                e.preventDefault();
+                uploadZone.classList.add('dragover');
+            }, false);
+        });
+
+        ['dragleave', 'drop'].forEach(name => {
+            uploadZone.addEventListener(name, (e) => {
+                e.preventDefault();
+                uploadZone.classList.remove('dragover');
+            }, false);
+        });
+
+        uploadZone.addEventListener('drop', (e) => {
+            const files = e.dataTransfer.files;
+            if (files.length > 0) handleFileUpload(files[0]);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) handleFileUpload(e.target.files[0]);
+        });
+
+        function showAlert(msg, type = 'error') {
+            alertBox.className = `alert alert-${type}`;
+            alertBox.innerText = msg;
+            alertBox.style.display = 'block';
+        }
+
+        function hideAlert() {
+            alertBox.style.display = 'none';
+        }
+
+        async function handleFileUpload(file) {
+            hideAlert();
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const res = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+
+                if (!data.success) {
+                    showAlert(data.error || 'Failed to upload CSV file.');
+                    return;
+                }
+
+                showAlert(data.message, 'success');
+                displayStatsAndPreview(data.stats, data.preview);
+                document.getElementById('analysisSection').classList.remove('hidden');
+                document.getElementById('predictionSection').classList.add('hidden');
+            } catch (err) {
+                showAlert('An error occurred during file upload.');
+            }
+        }
+
+        function displayStatsAndPreview(stats, preview) {
+            document.getElementById('statCount').innerText = stats.count;
+            document.getElementById('statAvg').innerText = `${stats.average}°C`;
+            document.getElementById('statMin').innerText = `${stats.min}°C`;
+            document.getElementById('statMax').innerText = `${stats.max}°C`;
+
+            const tbody = document.getElementById('previewBody');
+            tbody.innerHTML = preview.map(row => `
+                <tr>
+                    <td>${row.Date}</td>
+                    <td>${row.Temperature}</td>
+                    <td>${row.Humidity}</td>
+                    <td>${row.WindSpeed}</td>
+                    <td>${row.Rainfall}</td>
+                </tr>
+            `).join('');
+        }
+
+        async function generatePrediction() {
+            hideAlert();
+            const btn = document.getElementById('predictBtn');
+            btn.disabled = true;
+            btn.innerHTML = `<span class="spinner"></span> Predicting...`;
+
+            try {
+                const res = await fetch('/predict', { method: 'POST' });
+                const data = await res.json();
+
+                if (!data.success) {
+                    showAlert(data.error || 'Prediction failed.');
+                    return;
+                }
+
+                document.getElementById('predictionSection').classList.remove('hidden');
+                const m = data.model_info;
+                document.getElementById('modelMetrics').innerText = 
+                    `Model Fit: R² = ${m.r_squared} | Slope = ${m.coefficient} | Intercept = ${m.intercept}`;
+
+                renderChart(data.historical, data.predictions);
+            } catch (err) {
+                showAlert('An error occurred while generating predictions.');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<span>Run 30-Day Forecast</span>`;
+            }
+        }
+
+        function renderChart(historical, predictions) {
+            const ctx = document.getElementById('weatherChart').getContext('2d');
+            
+            const labels = [
+                ...historical.map(h => h.date),
+                ...predictions.map(p => p.date)
+            ];
+
+            const historicalData = [
+                ...historical.map(h => h.temperature),
+                ...Array(predictions.length).fill(null)
+            ];
+
+            const predictionData = [
+                ...Array(historical.length - 1).fill(null),
+                historical[historical.length - 1].temperature,
+                ...predictions.map(p => p.predicted_temperature)
+            ];
+
+            if (chartInstance) chartInstance.destroy();
+
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Historical Temperature (°C)',
+                            data: historicalData,
+                            borderColor: '#38bdf8',
+                            backgroundColor: 'rgba(56, 189, 248, 0.1)',
+                            fill: true,
+                            tension: 0.3,
+                            pointRadius: 2
+                        },
+                        {
+                            label: '30-Day Prediction (°C)',
+                            data: predictionData,
+                            borderColor: '#6366f1',
+                            borderDash: [5, 5],
+                            backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                            fill: true,
+                            tension: 0.3,
+                            pointRadius: 3
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            ticks: { color: '#94a3b8', maxTicksLimit: 12 }
+                        },
+                        y: {
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            ticks: { color: '#94a3b8' }
+                        }
+                    },
+                    plugins: {
+                        legend: { labels: { color: '#f8fafc' } }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
